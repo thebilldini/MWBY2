@@ -1,0 +1,88 @@
+# Systemd service file for MWBY2 Fan and Snow Controller
+# This file should be placed in /etc/systemd/system/mwby2.service
+
+[Unit]
+# Basic service information and dependencies
+Description=MWBY2 Fan and Snow Controller
+# Wait for network and sound systems to be ready before starting
+After=network.target sound.target
+# Declare that this service wants the network to be available (soft dependency)
+Wants=network.target
+
+[Service]
+# Service execution configuration
+# Type=simple means the service runs in foreground and doesn't fork
+Type=simple
+
+# User and group to run the service as
+# 'pi' is the default Raspberry Pi user - change if using different user
+User=pi
+Group=pi
+
+# Set the working directory where the script is located
+# This ensures relative paths (like 'sounds/' folder) work correctly
+WorkingDirectory=/Users/w.t.price/MWBY2
+
+# The actual command to execute
+# Uses full path to python3 and full path to the script for reliability
+ExecStart=/usr/bin/python3 /Users/w.t.price/MWBY2/gpio_sound_player.py
+
+# Restart behavior - service will automatically restart if it crashes
+Restart=always
+# Wait 10 seconds before restarting after a crash
+RestartSec=10
+
+# Logging configuration
+# Send all stdout output to systemd journal (viewable with journalctl)
+StandardOutput=journal
+# Send all stderr (error) output to systemd journal
+StandardError=journal
+
+# Environment variables for audio support
+# PulseAudio runtime path for audio to work when running as service
+Environment=PULSE_RUNTIME_PATH=/run/user/1000/pulse
+# XDG runtime directory needed for modern Linux audio systems
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+
+# GPIO Access Notes:
+# The 'pi' user needs to be in the 'gpio' group for GPIO access
+# Check with: groups pi
+# Add to gpio group with: sudo usermod -a -G gpio pi
+# 
+# Alternative: Run as root (uncomment lines below) but this is less secure:
+# User=root
+# Group=root
+
+[Install]
+# Installation target - when to start this service during boot
+# multi-user.target = start during normal multi-user boot (runlevel 3)
+# This means it starts after basic system services but before GUI login
+WantedBy=multi-user.target
+
+# Installation Instructions:
+# 1. Copy this file to: /etc/systemd/system/mwby2.service
+#    sudo cp mwby2.service /etc/systemd/system/
+#
+# 2. Set proper permissions:
+#    sudo chmod 644 /etc/systemd/system/mwby2.service
+#
+# 3. Reload systemd configuration:
+#    sudo systemctl daemon-reload
+#
+# 4. Enable service to start at boot:
+#    sudo systemctl enable mwby2.service
+#
+# 5. Start the service now:
+#    sudo systemctl start mwby2.service
+#
+# 6. Check service status:
+#    sudo systemctl status mwby2.service
+#
+# 7. View service logs:
+#    sudo journalctl -u mwby2.service -f
+#
+# Management Commands:
+# Stop service:    sudo systemctl stop mwby2.service
+# Restart service: sudo systemctl restart mwby2.service
+# Disable service: sudo systemctl disable mwby2.service
+# View logs:       sudo journalctl -u mwby2.service -n 50
